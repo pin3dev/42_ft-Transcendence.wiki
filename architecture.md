@@ -15,13 +15,13 @@ graph TB
     end
     
     subgraph "Gateway Layer"
-        Gateway[API Gateway<br/>Port 443<br/>HTTPS/WSS]
+        Gateway[API Gateway<br/>Port 443<br/>HTTPS Only]
     end
     
     subgraph "Application Layer"
         Auth[Auth Service<br/>Authentication & JWT]
         UserMgmt[User Management<br/>Profiles & Avatars]
-        Game[Game Service<br/>Real-time Pong Engine]
+        Game[Game Service<br/>WebSocket Gateway<br/>Real-time Pong Engine]
         Tournament[Tournament Service<br/>Match Organization]
     end
     
@@ -34,10 +34,10 @@ graph TB
         DB4[(SQLite DB<br/>Tournament Data)]
     end
     
-    Client -.->|HTTPS/WSS| Gateway
+    Client -.->|HTTPS API| Gateway
+    Client -.->|Direct WSS| Game
     Gateway -->|Route Auth Requests| Auth
     Gateway -->|Route User Requests| UserMgmt
-    Gateway -->|Route Game Requests| Game
     Gateway -->|Route Tournament Requests| Tournament
     Gateway -->|Serve Static Frontend| Client
     
@@ -90,8 +90,8 @@ sequenceDiagram
     G->>C: Return authenticated response
     
     Note over C,E: Game Session Flow
-    C->>G: WebSocket connection request
-    G->>GM: Establish WebSocket
+    C->>GM: Direct WebSocket connection
+    GM->>GM: Validate JWT token internally
     GM->>E: Publish user_connected event
     E->>U: Notify user online
     GM->>C: WebSocket established
@@ -192,7 +192,7 @@ graph TB
         end
         
         subgraph "Game Container"
-            GS[Node.js Server<br/>WebSocket Server<br/>Game Engine]
+            GS[Node.js Server<br/>WebSocket Gateway<br/>JWT Validation<br/>Game Engine]
         end
         
         subgraph "Tournament Container"
@@ -217,6 +217,7 @@ graph TB
     end
     
     Internet --> GW
+    Internet -.->|Direct WSS| GS
     GW --> Internal
     AS --> Internal
     UM --> Internal
@@ -283,24 +284,30 @@ mindmap
 - Service isolation and fault tolerance
 
 ### 2. **API Gateway Pattern**
-- Single entry point for all client requests
-- Request routing and load balancing
-- Cross-cutting concerns (SSL, CORS, authentication)
-- Protocol translation (HTTP to WebSocket)
+- Single entry point for RESTful API requests
+- Request routing and load balancing for HTTP endpoints
+- Cross-cutting concerns (SSL, CORS, authentication for REST APIs)
+- Static frontend serving and API proxying
 
-### 3. **Event-Driven Architecture**
+### 3. **WebSocket Gateway Pattern (within Game Service)**
+- Direct WebSocket connections bypass the API Gateway
+- JWT token validation handled internally by the Game Service
+- Real-time communication with built-in authentication
+- Game-specific protocol handling and message routing
+
+### 4. **Event-Driven Architecture**
 - Asynchronous communication between services
 - Event sourcing for audit trails
 - Loose coupling between components
 - Real-time notifications and updates
 
-### 4. **Domain-Driven Design (DDD)**
+### 5. **Domain-Driven Design (DDD)**
 - Clear separation of business domains
 - Domain models encapsulate business logic
 - Application services orchestrate use cases
 - Infrastructure layer handles technical concerns
 
-### 5. **CQRS (Command Query Responsibility Segregation)**
+### 6. **CQRS (Command Query Responsibility Segregation)**
 - Separate read and write operations
 - Optimized data models for different use cases
 - Event sourcing for state changes
