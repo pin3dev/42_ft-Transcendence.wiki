@@ -6,7 +6,7 @@ This page provides a comprehensive overview of the ft-Transcendence system archi
 
 The ft-Transcendence application follows a **microservices architecture** pattern, where each service is responsible for a specific domain and communicates through well-defined APIs and events. All services are containerized using Docker and orchestrated with Docker Compose.
 
-## Architecture Diagram
+## General Architecture Diagram
 
 ```mermaid
 graph TB
@@ -14,7 +14,7 @@ graph TB
     
     subgraph "Gateway Layer"
         APIGatewayHTTP[API Gateway<br/>Port 443]
-        WebSocketGateway[Game Service<br/>WebSocket Gateway]
+        WebSocketGateway[WebSocket Gateway<br/>Port 443]
     end
     
     subgraph "Application Layer"
@@ -51,6 +51,40 @@ graph TB
     style Tournament fill:#e8f5e8
 ```
 
+## Internal Architecture Diagram
+
+```mermaid
+graph TB   
+    subgraph "Application Layer"
+        Auth[Auth Service<br/>Authentication & JWT]
+        UserMgmt[User Management<br/>Profiles & Avatars]
+        Game[Game Service<br/>Real-time Pong Engine]
+        Tournament[Tournament Service<br/>Match & Tournament Persistence]
+    end
+
+    subgraph "Infrastructure Layer (Redis)"
+        EventBus[Redis Pub/Sub]
+        Redis[Redis Cache]
+    end
+
+    %% Connections
+    Auth <--> EventBus
+    UserMgmt <--> EventBus
+    Tournament <--> EventBus
+    Game <--> EventBus
+    Auth --> Redis
+    UserMgmt --> Redis
+    Tournament --> Redis
+    Game --> Redis
+
+
+    %% Styling
+    style Auth fill:#e8f5e8
+    style UserMgmt fill:#e8f5e8
+    style Game fill:#e8f5e8
+    style Tournament fill:#e8f5e8
+```
+
 ## Technology Stack
 
 ```mermaid
@@ -72,6 +106,7 @@ mindmap
       Docker
       Docker Compose
       Redis Cache
+      Redis Pub/Sub
       SQLite Database
       Event-Driven Architecture
     Security
